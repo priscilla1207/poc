@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum Status {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum Provider {
+  LOCAL
+  GOOGLE
+  MICROSOFT
+  LINKEDIN
+}
+
+enum OtpType {
+  EMAIL_VERIFY
+  MOBILE_VERIFY
+  PASSWORD_RESET
+}
+
+model User {
+  id             String         @id @default(uuid()) @db.Uuid
+  email          String?        @unique
+  mobile         String?        @unique
+  passwordHash   String?
+  firstName      String
+  lastName       String
+  role           Role           @default(STUDENT)
+  status         Status         @default(PENDING)
+  emailVerified  Boolean        @default(false)
+  mobileVerified Boolean        @default(false)
+  provider       Provider       @default(LOCAL)
+  providerId     String?
+  profilePicture String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  
+  otps           OTP[]
+  refreshTokens  RefreshToken[]
+}
+
+model OTP {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  code      String
+  type      OtpType
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  token      String   @unique
+  expiresAt  DateTime
+  revoked    Boolean  @default(false)
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LoginAttempt {
+  id         String   @id @default(uuid()) @db.Uuid
+  email      String
+  ipAddress  String
+  success    Boolean
+  createdAt  DateTime @default(now())
+}
